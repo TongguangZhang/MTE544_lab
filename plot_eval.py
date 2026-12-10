@@ -8,11 +8,16 @@ import rclpy
 from mapUtilities import mapManipulator
 from utilities import FileReader, normalize_angles
 
+HERE=os.path.dirname(os.path.abspath(__file__))     # project folder, where arena.yaml is
+
 
 # Plots for the evaluation:
 #   python3 plot_eval.py              eval.csv (from eval_logger.py)
 #   python3 plot_eval.py --pid        also the PID logs linear.csv and angular.csv
 #   python3 plot_eval.py --save       write PNGs instead of opening windows
+#   python3 plot_eval.py logs/trial/  a folder: reads eval.csv, linear.csv, angular.csv from it
+#                                     and saves the PNGs there (a CSV path also works: the PID
+#                                     logs and PNGs are then taken from / written to its folder)
 #
 # Figure 1: the trajectories of the ground truth, the wheel odometry and the localization on the map
 # Figure 2: the position and heading errors of the wheel odometry and the localization over time
@@ -36,7 +41,7 @@ def align(x, y, th, x0, y0, th0):
 
 
 
-def plot_errors(filename, save):
+def plot_errors(filename, save, out_dir="."):
 
     d=load(filename)
     t=d["stamp"] - d["stamp"][0]
@@ -55,7 +60,7 @@ def plot_errors(filename, save):
 
     # trajectories on the map
     rclpy.init()                        # mapManipulator is a ROS node
-    m_utilites=mapManipulator("arena.yaml")
+    m_utilites=mapManipulator(os.path.join(HERE, "arena.yaml"))
     allObstacles=np.array(m_utilites.getAllObstacles())
     rclpy.try_shutdown()
     fig1, ax = plt.subplots(figsize=(8, 6.5))
@@ -87,17 +92,18 @@ def plot_errors(filename, save):
     fig2.tight_layout()
 
     if save:
-        fig1.savefig("trajectories.png", dpi=120)
-        fig2.savefig("errors.png", dpi=120)
-        print("saved trajectories.png, errors.png")
+        fig1.savefig(os.path.join(out_dir, "trajectories.png"), dpi=120)
+        fig2.savefig(os.path.join(out_dir, "errors.png"), dpi=120)
+        print(f"saved trajectories.png, errors.png in {out_dir}")
 
 
 
-def plot_pid(save):
+def plot_pid(save, folder="."):
 
-    files=[f for f in ("linear.csv", "angular.csv") if os.path.exists(f)]
+    files=[os.path.join(folder, f) for f in ("linear.csv", "angular.csv")]
+    files=[f for f in files if os.path.exists(f)]
     if not files:
-        print("no PID logs found")
+        print(f"no PID logs found in {folder}")
         return
 
     fig, axes = plt.subplots(len(files), 1, sharex=True, figsize=(8, 2.6 * len(files)))
@@ -109,29 +115,38 @@ def plot_pid(save):
         t=(d["stamp"] - t0) / 1e9               # the PID logs stamps in nanoseconds
         for key in ("e", "e_dot", "e_int"):
             ax.plot(t, d[key], label=key)
-        ax.set_title(f)
+        ax.set_title(os.path.basename(f))
         ax.grid(True)
         ax.legend(loc="upper right")
 
     axes[-1].set_xlabel("time [s]")
     fig.tight_layout()
     if save:
-        fig.savefig("pid.png", dpi=120)
-        print("saved pid.png")
+        fig.savefig(os.path.join(folder, "pid.png"), dpi=120)
+        print(f"saved pid.png in {folder}")
 
 
 
 if __name__=="__main__":
     argParser=argparse.ArgumentParser(description="plots for the evaluation")
-    argParser.add_argument("file", nargs="?", default="eval.csv")
+    argParser.add_argument("file", nargs="?", default="eval.csv",
+                           help="eval.csv, or a trial folder that contains eval.csv")
     argParser.add_argument("--pid", action="store_true", help="also plot linear.csv and angular.csv")
     argParser.add_argument("--save", action="store_true", help="save PNGs instead of showing windows")
     args=argParser.parse_args()
 
     if args.save:
         plt.switch_backend("Agg")
-    plot_errors(args.file, args.save)
+    # a folder -> its eval.csv; the PID logs and the PNGs live next to the eval file
+    if os.path.isdir(args.file):
+        folder=args.file
+        eval_file=os.path.join(folder, "eval.csv")
+    else:
+        eval_file=args.file
+        folder=os.path.dirname(eval_file) or "."
+
+    plot_errors(eval_file, args.save, folder)
     if args.pid:
-        plot_pid(args.save)
+        plot_pid(args.save, folder)
     if not args.save:
         plt.show()
