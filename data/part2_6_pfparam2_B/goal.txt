@@ -1,12 +1,12 @@
 header:
   stamp:
-    sec: 22
-    nanosec: 128000000
+    sec: 36
+    nanosec: 600000000
   frame_id: map
 pose:
   position:
-    x: 3.9928572177886963
-    y: 2.0142858028411865
+    x: 4.007142543792725
+    y: 2.0
     z: 0.0
   orientation:
     x: 0.0
