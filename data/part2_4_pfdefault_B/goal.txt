@@ -1,0 +1,16 @@
+header:
+  stamp:
+    sec: 56
+    nanosec: 244000000
+  frame_id: map
+pose:
+  position:
+    x: 4.009347438812256
+    y: 1.9739898443222046
+    z: 0.0
+  orientation:
+    x: 0.0
+    y: 0.0
+    z: 0.7071067811865475
+    w: 0.7071067811865476
+---
