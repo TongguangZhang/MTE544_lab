@@ -10,8 +10,7 @@ class mecanum_kinematics:
 
 
     def __init__(self, wheel_radius=0.05, lx=0.10, ly=0.10, max_wheel_speed=12.0):
-
-        # TODO Part 1: Complete the missing parts
+        # wheel radius, wheel-centre half-spacings from base_link, and software wheel-speed limit
         self.r=wheel_radius
         self.lx=lx
         self.ly=ly
@@ -20,10 +19,11 @@ class mecanum_kinematics:
 
     # body twist (vx, vy, w) -> wheel angular speeds [rad/s], numpy array (fl, fr, rl, rr)
     def inverse_kinematics(self, vx, vy, w):
-        # TODO Part 1: implement the inverse kinematics
-        # (body twist -> wheel angular velocities in order).
-        L = self.lx + self.ly
+        # base_link frame (+x forward, +y left, +w CCW); ground-contact roller axes
+        # FL/RR = -45 deg (tan = -1), FR/RL = +45 deg (tan = +1)
+        L = self.lx + self.ly  # effective rotational moment arm
         
+        # map body twist [m/s, m/s, rad/s] to each wheel's angular velocity [rad/s]
         w_fl = (vx - vy - L * w) / self.r
         w_fr = (vx + vy + L * w) / self.r
         w_rl = (vx + vy - L * w) / self.r
